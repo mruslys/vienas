@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>vienaspuslapis.lt — Peržiūros ir publikavimo įrankis</title>
+    <style>
+        /* ==========================================================================
+           DIZAINO KINTAMIEJI IR PAGRINDINIAI STILIAI
+           Minimalistinis, didelio kontrasto juodai baltas / šiferio stilius
+           ========================================================================== */
+        :root {
+            --bg-main: #FFFFFF;
+            --bg-subtle: #F5F5F5;
+            --bg-preview-canvas: #EBEBEB;
+            --text-primary: #0A0A0A;
+            --text-secondary: #525252;
+            --text-muted: #737373;
+            --border-color: #E5E5E5;
+            --border-strong: #0A0A0A;
+            --accent-bg: #0A0A0A;
+            --accent-hover: #262626;
+            --accent-text: #FFFFFF;
+            --danger: #B91C1C;
+            --danger-bg: #FEF2F2;
+            --success: #15803D;
+            --success-bg: #F0FDF4;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.14);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            min-height: 100dvh;
+            background-color: var(--bg-subtle);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            line-height: 1.5;
+        }
+
+        button, input, textarea {
+            font-family: inherit;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ==========================================================================
+           1. ĮKĖLIMO EKRANAS (PRADINIS VAIZDAS)
+           ========================================================================== */
+        .upload-screen {
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+
+        .upload-card {
+            width: 100%;
+            max-width: 560px;
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 24px 28px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-mark {
+            width: 28px;
+            height: 28px;
+            background: var(--accent-bg);
+            color: var(--accent-text);
+            border-radius: var(--radius-sm);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin: 0;
+        }
+
+        .brand-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        /* Skirtukai (Tabs) */
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+        }
+
+        .tab-btn {
+            appearance: none;
+            border: none;
+            background: transparent;
+            padding: 13px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            background: var(--bg-main);
+            color: var(--text-primary);
+            border-bottom-color: var(--border-strong);
+        }
+
+        .card-body {
+            padding: 24px 28px;
+        }
+
+        /* Drag & Drop zona */
+        .dropzone {
+            border: 1.5px dashed #C4C4C4;
+            border-radius: var(--radius-md);
+            background: var(--bg-subtle);
+            padding: 36px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .dropzone:hover,
+        .dropzone.drag-over {
+            border-color: var(--border-strong);
+            background: #EFEFEF;
+        }
+
+        .dropzone-icon {
+            width: 36px;
+            height: 36px;
+            margin: 0 auto 12px;
+            color: var(--text-primary);
+        }
+
+        .dropzone-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 0 0 4px;
+        }
+
+        .dropzone-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin: 0 0 16px;
+        }
+
+        /* Kodo įklijavimo sritis */
+        .code-textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.5;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .code-textarea:focus {
+            border-color: var(--border-strong);
+            background: var(--bg-main);
+        }
+
+        .paste-actions {
+            margin-top: 12px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        /* Klaidos pranešimas įkėlime */
+        .inline-error {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid #FECACA;
+            font-size: 13px;
+        }
+
+        /* Apatinė įkėlimo kortelės dalis */
+        .card-footer {
+            padding: 16px 28px;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        /* Imituotos saugyklos juosta apačioje */
+        .storage-bar {
+            width: 100%;
+            max-width: 560px;
+            margin-top: 14px;
+            padding: 12px 16px;
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .storage-bar:hover {
+            border-color: var(--border-strong);
+            color: var(--text-primary);
+        }
+
+        .storage-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+
+        /* ==========================================================================
+           MYGTUKAI
+           ========================================================================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 9px 15px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--accent-bg);
+            color: var(--accent-text);
+            border-color: var(--accent-bg);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-main);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            border-color: var(--border-strong);
+            background: var(--bg-subtle);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-secondary);
+            border-color: transparent;
+            padding: 7px 10px;
+        }
+
+        .btn-ghost:hover:not(:disabled) {
+            color: var(--text-primary);
+            background: var(--bg-subtle);
+        }
+
+        .btn-danger-ghost {
+            background: transparent;
+            color: var(--danger);
+            border-color: transparent;
+            padding: 6px 8px;
+        }
+
+        .btn-danger-ghost:hover {
+            background: var(--danger-bg);
+        }
+
+        /* ==========================================================================
+           2. PERŽIŪROS REŽIMAS (100dvh + FIKSUOTA APATINĖ JUOSTA)
+           ========================================================================== */
+        .preview-screen {
+            height: 100dvh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--bg-preview-canvas);
+        }
+
+        .preview-stage {
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            display: flex;
+            align-items: stretch;
+            justify-content: center;
+            overflow: auto;
+            padding: 0;
+            transition: padding 0.2s ease;
+        }
+
+        .preview-stage.mobile-mode {
+            padding: 16px 12px;
+            align-items: center;
+        }
+
+        .preview-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #FFFFFF;
+            display: block;
+            transition: width 0.2s ease, border-radius 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .preview-stage.mobile-mode .preview-frame {
+            width: 390px;
+            max-width: 100%;
+            height: 100%;
+            max-height: 844px;
+            border: 1px solid #D4D4D4;
+            border-radius: 16px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+        }
+
+        /* Fiksuota apatinė valdymo juosta (tėviniame lange) */
+        .bottom-bar {
+            flex: 0 0 auto;
+            height: 60px;
+            background: var(--bg-main);
+            border-top: 1px solid var(--border-color);
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            z-index: 50;
+        }
+
+        .bottom-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .file-meta {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            min-width: 0;
+            border-left: 1px solid var(--border-color);
+            padding-left: 12px;
+        }
+
+        .file-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 220px;
+        }
+
+        .file-size {
+            font-size: 12px;
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* Pločio perjungiklis (Kompiuteris / Mobilus) */
+        .viewport-toggle {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 2px;
+            margin-left: 4px;
+        }
+
+        .viewport-btn {
+            appearance: none;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            padding: 5px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 500;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .viewport-btn.active {
+            background: var(--bg-main);
+            color: var(--text-primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .bottom-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        /* Krovimo suktukas */
+        .spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #FFFFFF;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ==========================================================================
+           3. MODALINIAI LANGAI (PATVIRTINIMAS IR SAUGYKLA)
+           ========================================================================== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 10, 10, 0.55);
+            backdrop-filter: blur(2px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+
+        .modal-dialog {
+            width: 100%;
+            max-width: 520px;
+            max-height: 90dvh;
+            overflow-y: auto;
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-header {
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .modal-close {
+            appearance: none;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            padding: 6px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: inline-flex;
+        }
+
+        .modal-close:hover {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            padding: 20px 22px;
+        }
+
+        /* ID blokas patvirtinimo lange */
+        .id-showcase {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .id-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            padding: 2px 8px;
+            border-radius: 999px;
+            margin-bottom: 6px;
+        }
+
+        .id-code {
+            font-family: var(--font-mono);
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: var(--text-primary);
+            display: block;
+        }
+
+        .modal-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin: 16px 0;
+            line-height: 1.55;
+        }
+
+        .modal-actions-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .modal-actions-stack .btn {
+            width: 100%;
+            padding: 11px 14px;
+        }
+
+        .copy-feedback {
+            color: var(--success) !important;
+            border-color: #BBF7D0 !important;
+            background: var(--success-bg) !important;
+        }
+
+        /* Išskleidžiama techninė info */
+        .tech-details {
+            margin-top: 18px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            background: var(--bg-subtle);
+            overflow: hidden;
+        }
+
+        .tech-details summary {
+            padding: 11px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .tech-details summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .tech-details[open] summary {
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .tech-json {
+            margin: 0;
+            padding: 12px 14px;
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: var(--text-primary);
+            overflow-x: auto;
+            background: var(--bg-main);
+        }
+
+        .quota-note {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background: #FFFBEB;
+            border: 1px solid #FDE68A;
+            color: #92400E;
+            font-size: 12px;
+        }
+
+        /* Išsaugotų įrašų sąrašas saugyklos modale */
+        .storage-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .storage-item {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--bg-subtle);
+        }
+
+        .storage-item-info {
+            min-width: 0;
+        }
+
+        .storage-item-id {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .storage-item-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 2px;
+        }
+
+        .storage-item-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        /* ==========================================================================
+           PRISITAIKYMAS MOBILIESIEMS EKRANAMS
+           ========================================================================== */
+        @media (max-width: 640px) {
+            .card-header, .card-body, .card-footer {
+                padding-left: 18px;
+                padding-right: 18px;
+            }
+
+            .file-meta {
+                display: none;
+            }
+
+            .viewport-toggle {
+                display: none;
+            }
+
+            .bottom-bar {
+                padding: 0 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ======================================================================
+         1. ĮKĖLIMO EKRANAS
+         ====================================================================== -->
+    <main id="upload-screen" class="upload-screen">
+        <section class="upload-card" aria-label="HTML puslapio įkėlimas">
+            <header class="card-header">
+                <div class="brand">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="3" width="16" height="18" rx="2"/>
+                            <line x1="8" y1="8" x2="16" y2="8"/>
+                            <line x1="8" y1="12" x2="16" y2="12"/>
+                            <line x1="8" y1="16" x2="12" y2="16"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h1 class="brand-title">vienaspuslapis.lt</h1>
+                        <p class="brand-subtitle">HTML peržiūros ir publikavimo įrankis</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Skirtukai -->
+            <div class="tabs" role="tablist">
+                <button type="button" id="tab-file" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-file">
+                    Įkelti HTML failą
+                </button>
+                <button type="button" id="tab-paste" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-paste">
+                    Įklijuoti HTML kodą
+                </button>
+            </div>
+
+            <div class="card-body">
+                <!-- Skirtukas 1: Failo įkėlimas -->
+                <div id="panel-file" role="tabpanel" aria-labelledby="tab-file">
+                    <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Nutempkite arba pasirinkite HTML failą">
+                        <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        <p class="dropzone-title">Nutempkite .html failą čia</p>
+                        <p class="dropzone-hint">Palaikomi vieno failo .html ir .htm puslapiai</p>
+                        <button type="button" id="pick-file-btn" class="btn btn-secondary">Pasirinkti failą</button>
+                        <input type="file" id="file-input" accept=".html,.htm,text/html" class="hidden">
+                    </div>
+                </div>
+
+                <!-- Skirtukas 2: Kodo įklijavimas -->
+                <div id="panel-paste" class="hidden" role="tabpanel" aria-labelledby="tab-paste">
+                    <textarea id="html-textarea" class="code-textarea" placeholder="<!DOCTYPE html>&#10;<html lang=&quot;lt&quot;>&#10;  <body>...</body>&#10;</html>" spellcheck="false"></textarea>
+                    <div class="paste-actions">
+                        <button type="button" id="preview-paste-btn" class="btn btn-primary">
+                            Peržiūrėti puslapį
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Klaidos pranešimas -->
+                <div id="upload-error" class="inline-error hidden" role="alert"></div>
+            </div>
+
+            <footer class="card-footer">
+                <span style="font-size: 12px; color: var(--text-muted);">Norite išbandyti iš karto?</span>
+                <button type="button" id="load-sample-btn" class="btn btn-secondary">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="5 3 19 12 5 21 5 3"/>
+                    </svg>
+                    Įkelti pavyzdinį puslapį
+                </button>
+            </footer>
+        </section>
+
+        <!-- Imituotos saugyklos juosta (rodoma tik kai localStorage yra įrašų) -->
+        <button type="button" id="storage-bar" class="storage-bar hidden">
+            <span class="storage-bar-left">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                    <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+                </svg>
+                <span id="storage-bar-label">Imituota saugykla (0 įrašų)</span>
+            </span>
+            <span style="font-size: 12px; font-weight: 600;">Peržiūrėti →</span>
+        </button>
+    </main>
+
+    <!-- ======================================================================
+         2. PERŽIŪROS REŽIMAS (100dvh)
+         ====================================================================== -->
+    <section id="preview-screen" class="preview-screen hidden" aria-label="Puslapio peržiūra">
+        <div id="preview-stage" class="preview-stage">
+            <!-- Izoliuotas iframe be allow-same-origin -->
+            <iframe
+                id="preview-frame"
+                class="preview-frame"
+                title="Įkelto puslapio peržiūra"
+                sandbox="allow-scripts allow-forms allow-modals allow-popups">
+            </iframe>
+        </div>
+
+        <!-- Fiksuota apatinė valdymo juosta (tėviniame lange) -->
+        <footer class="bottom-bar" aria-label="Peržiūros valdymas">
+            <div class="bottom-left">
+                <button type="button" id="back-btn" class="btn btn-secondary">
+                    ← Keisti
+                </button>
+
+                <div class="file-meta">
+                    <span id="meta-filename" class="file-name">puslapis.html</span>
+                    <span id="meta-size" class="file-size">0.0 KB</span>
+                </div>
+
+                <div class="viewport-toggle" role="group" aria-label="Peržiūros plotis">
+                    <button type="button" id="vp-desktop" class="viewport-btn active" title="Kompiuterio vaizdas">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2" y="3" width="20" height="14" rx="2"/>
+                            <line x1="8" y1="21" x2="16" y2="21"/>
+                            <line x1="12" y1="17" x2="12" y2="21"/>
+                        </svg>
+                        Kompiuteris
+                    </button>
+                    <button type="button" id="vp-mobile" class="viewport-btn" title="Mobilus vaizdas (390px)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="5" y="2" width="14" height="20" rx="2"/>
+                            <line x1="12" y1="18" x2="12.01" y2="18"/>
+                        </svg>
+                        Mobilus
+                    </button>
+                </div>
+            </div>
+
+            <div class="bottom-right">
+                <button type="button" id="publish-btn" class="btn btn-primary">
+                    <span id="publish-spinner" class="spinner hidden" aria-hidden="true"></span>
+                    <span id="publish-label">Publikuoti</span>
+                </button>
+            </div>
+        </footer>
+    </section>
+
+    <!-- ======================================================================
+         3. PATVIRTINIMO MODALINIS LANGAS (PO PUBLIKAVIMO)
+         ====================================================================== -->
+    <div id="publish-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="publish-modal-title">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 id="publish-modal-title" class="modal-title">Puslapis paruoštas publikavimui</h2>
+                <button type="button" id="close-publish-modal" class="modal-close" aria-label="Uždaryti">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="id-showcase">
+                    <div>
+                        <span class="id-badge">Imituotas išsaugojimas (galioja 24 val.)</span>
+                        <span id="modal-id-code" class="id-code">VP-XXXX-XX</span>
+                    </div>
+                    <button type="button" id="copy-id-btn" class="btn btn-secondary">
+                        Kopijuoti ID
+                    </button>
+                </div>
+
+                <div id="quota-warning" class="quota-note hidden">
+                    Pastaba: dėl naršyklės localStorage limito išsaugoti tik įrašo metaduomenys (be pilno HTML turinio), tačiau ID ir publikavimo laiškas suformuoti sėkmingai.
+                </div>
+
+                <p class="modal-desc">
+                    Jei pašto programa neatsidarė automatiškai, spustelėkite žemiau arba nukopijuokite laiško duomenis į savo el. paštą.
+                </p>
+
+                <div class="modal-actions-stack">
+                    <a id="open-mailto-btn" href="#" class="btn btn-primary">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                            <polyline points="22,6 12,13 2,6"/>
+                        </svg>
+                        Atidaryti el. pašto programą
+                    </a>
+
+                    <button type="button" id="copy-email-btn" class="btn btn-secondary">
+                        Kopijuoti el. paštą (publikacija@vienaspuslapis.lt)
+                    </button>
+
+                    <button type="button" id="copy-body-btn" class="btn btn-secondary">
+                        Kopijuoti laiško tekstą
+                    </button>
+                </div>
+
+                <details class="tech-details">
+                    <summary>
+                        <span>Techninė info (KV simuliacija)</span>
+                        <span style="font-size: 11px; color: var(--text-muted);">Išskleisti ▾</span>
+                    </summary>
+                    <pre id="tech-json-output" class="tech-json"></pre>
+                </details>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         4. IMITUOTOS SAUGYKLOS MODALINIS LANGAS
+         ====================================================================== -->
+    <div id="storage-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="storage-modal-title">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 id="storage-modal-title" class="modal-title">Imituota laikinoji saugykla</h2>
+                <button type="button" id="close-storage-modal" class="modal-close" aria-label="Uždaryti">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <p class="modal-desc" style="margin-top: 0;">
+                    Čia rodomi jūsų naršyklėje (<code>localStorage</code>) imituotai išsaugoti puslapiai.
+                </p>
+                <div id="storage-list" class="storage-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           KONSTANTOS IR BŪSENA
+           ========================================================================== */
+        const STORAGE_KEY = 'vienaspuslapis_kv_sim_v1';
+        const PUBLISH_EMAIL = 'publikacija@vienaspuslapis.lt';
+        // Aiškūs simboliai be 0, O, 1, I
+        const ID_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+        const state = {
+            html: '',
+            fileName: '',
+            rawBytes: 0,
+            lastPublish: null
+        };
+
+        /* ==========================================================================
+           DOM ELEMENTAI
+           ========================================================================== */
+        const uploadScreen = document.getElementById('upload-screen');
+        const previewScreen = document.getElementById('preview-screen');
+        const tabFile = document.getElementById('tab-file');
+        const tabPaste = document.getElementById('tab-paste');
+        const panelFile = document.getElementById('panel-file');
+        const panelPaste = document.getElementById('panel-paste');
+        const dropzone = document.getElementById('dropzone');
+        const pickFileBtn = document.getElementById('pick-file-btn');
+        const fileInput = document.getElementById('file-input');
+        const htmlTextarea = document.getElementById('html-textarea');
+        const previewPasteBtn = document.getElementById('preview-paste-btn');
+        const loadSampleBtn = document.getElementById('load-sample-btn');
+        const uploadError = document.getElementById('upload-error');
+        const storageBar = document.getElementById('storage-bar');
+        const storageBarLabel = document.getElementById('storage-bar-label');
+
+        const previewStage = document.getElementById('preview-stage');
+        const previewFrame = document.getElementById('preview-frame');
+        const backBtn = document.getElementById('back-btn');
+        const metaFilename = document.getElementById('meta-filename');
+        const metaSize = document.getElementById('meta-size');
+        const vpDesktop = document.getElementById('vp-desktop');
+        const vpMobile = document.getElementById('vp-mobile');
+        const publishBtn = document.getElementById('publish-btn');
+        const publishSpinner = document.getElementById('publish-spinner');
+        const publishLabel = document.getElementById('publish-label');
+
+        const publishModal = document.getElementById('publish-modal');
+        const closePublishModalBtn = document.getElementById('close-publish-modal');
+        const modalIdCode = document.getElementById('modal-id-code');
+        const copyIdBtn = document.getElementById('copy-id-btn');
+        const quotaWarning = document.getElementById('quota-warning');
+        const openMailtoBtn = document.getElementById('open-mailto-btn');
+        const copyEmailBtn = document.getElementById('copy-email-btn');
+        const copyBodyBtn = document.getElementById('copy-body-btn');
+        const techJsonOutput = document.getElementById('tech-json-output');
+
+        const storageModal = document.getElementById('storage-modal');
+        const closeStorageModalBtn = document.getElementById('close-storage-modal');
+        const storageList = document.getElementById('storage-list');
+
+        /* ==========================================================================
+           PAGALBINĖS FUNKCIJOS
+           ========================================================================== */
+        function showUploadError(msg) {
+            uploadError.textContent = msg;
+            uploadError.classList.remove('hidden');
+        }
+
+        function clearUploadError() {
+            uploadError.textContent = '';
+            uploadError.classList.add('hidden');
+        }
+
+        function getByteLength(str) {
+            return new TextEncoder().encode(str).length;
+        }
+
+        function formatKB(bytes) {
+            return (bytes / 1024).toFixed(1);
+        }
+
+        function formatDateTimeLT(isoString) {
+            const d = new Date(isoString);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        // Sugeneruoja ID formatu VP-XXXX-XX
+        function generateId() {
+            const randomChars = (len) => {
+                const arr = new Uint8Array(len);
+                crypto.getRandomValues(arr);
+                let out = '';
+                for (let i = 0; i < len; i++) {
+                    out += ID_ALPHABET[arr[i] % ID_ALPHABET.length];
+                }
+                return out;
+            };
+            return `VP-${randomChars(4)}-${randomChars(2)}`;
+        }
+
+        // Realus deflate-raw suspaudimo dydžio skaičiavimas (techninei diagnostikai)
+        async function measureDeflateRawBytes(text) {
+            if (typeof CompressionStream === 'undefined') {
+                return null;
+            }
+            try {
+                const inputBytes = new TextEncoder().encode(text);
+                const cs = new CompressionStream('deflate-raw');
+                const writer = cs.writable.getWriter();
+                writer.write(inputBytes);
+                writer.close();
+
+                const reader = cs.readable.getReader();
+                let total = 0;
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    total += value.byteLength;
+                }
+                return total;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // Patikimas kopijavimas į iškarpinę (su atsarginiu execCommand metodu)
+        async function copyText(text, buttonEl, originalLabel) {
+            let copied = false;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                    copied = true;
+                }
+            } catch (_) {
+                copied = false;
+            }
+
+            if (!copied) {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    copied = true;
+                } catch (_) {
+                    copied = false;
+                }
+            }
+
+            if (copied && buttonEl) {
+                buttonEl.textContent = 'Nukopijuota ✓';
+                buttonEl.classList.add('copy-feedback');
+                setTimeout(() => {
+                    buttonEl.textContent = originalLabel;
+                    buttonEl.classList.remove('copy-feedback');
+                }, 1800);
+            }
+        }
+
+        /* ==========================================================================
+           IMITUOTA LOCALSTORAGE SAUGYKLA (KV SIMULIACIJA)
+           ========================================================================== */
+        function readStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return [];
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function writeStorage(records) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        }
+
+        function saveRecordSimulated(record) {
+            const records = readStorage();
+            records.unshift(record);
+
+            try {
+                writeStorage(records);
+                return { savedFull: true };
+            } catch (err) {
+                // Apsauga nuo QuotaExceededError: bandome išsaugoti tik naujausią arba tik metaduomenis
+                try {
+                    writeStorage([record]);
+                    return { savedFull: true };
+                } catch (_) {
+                    const metaOnly = { ...record, html: null, truncatedByQuota: true };
+                    try {
+                        const existing = readStorage().slice(0, 9);
+                        existing.unshift(metaOnly);
+                        writeStorage(existing);
+                    } catch (__) {
+                        // Jei localStorage visiškai užpildytas ar išjungtas
+                    }
+                    return { savedFull: false };
+                }
+            }
+        }
+
+        function deleteStorageRecord(id) {
+            const records = readStorage().filter((r) => r.id !== id);
+            try {
+                writeStorage(records);
+            } catch (_) {}
+            updateStorageBar();
+            renderStorageModalList();
+        }
+
+        function updateStorageBar() {
+            const records = readStorage();
+            if (records.length === 0) {
+                storageBar.classList.add('hidden');
+                return;
+            }
+            const count = records.length;
+            const word = count === 1 ? 'įrašas' : (count >= 2 && count <= 9 ? 'įrašai' : 'įrašų');
+            storageBarLabel.textContent = `Imituota saugykla (${count} ${word})`;
+            storageBar.classList.remove('hidden');
+        }
+
+        function renderStorageModalList() {
+            const records = readStorage();
+            if (records.length === 0) {
+                storageList.innerHTML = '<p style="font-size:13px; color: var(--text-muted); margin: 8px 0;">Saugykla tuščia.</p>';
+                return;
+            }
+
+            storageList.innerHTML = '';
+            records.forEach((rec) => {
+                const item = document.createElement('div');
+                item.className = 'storage-item';
+
+                const info = document.createElement('div');
+                info.className = 'storage-item-info';
+
+                const idEl = document.createElement('div');
+                idEl.className = 'storage-item-id';
+                idEl.textContent = rec.id;
+
+                const metaEl = document.createElement('div');
+                metaEl.className = 'storage-item-meta';
+                metaEl.textContent = `${rec.fileName} · ${formatKB(rec.rawBytes)} KB · iki ${formatDateTimeLT(rec.expiresAt)}`;
+
+                info.appendChild(idEl);
+                info.appendChild(metaEl);
+
+                const actions = document.createElement('div');
+                actions.className = 'storage-item-actions';
+
+                if (rec.html) {
+                    const openBtn = document.createElement('button');
+                    openBtn.type = 'button';
+                    openBtn.className = 'btn btn-secondary';
+                    openBtn.style.padding = '6px 10px';
+                    openBtn.style.fontSize = '12px';
+                    openBtn.textContent = 'Atidaryti';
+                    openBtn.addEventListener('click', () => {
+                        closeStorageModal();
+                        openPreview(rec.html, rec.fileName);
+                    });
+                    actions.appendChild(openBtn);
+                }
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn btn-danger-ghost';
+                delBtn.title = 'Ištrinti įrašą';
+                delBtn.textContent = 'Ištrinti';
+                delBtn.style.fontSize = '12px';
+                delBtn.addEventListener('click', () => deleteStorageRecord(rec.id));
+                actions.appendChild(delBtn);
+
+                item.appendChild(info);
+                item.appendChild(actions);
+                storageList.appendChild(item);
+            });
+        }
+
+        /* ==========================================================================
+           PERŽIŪROS REŽIMO VALDYMAS
+           ========================================================================== */
+        function openPreview(htmlContent, fileName) {
+            clearUploadError();
+            state.html = htmlContent;
+            state.fileName = fileName || 'puslapis.html';
+            state.rawBytes = getByteLength(htmlContent);
+
+            metaFilename.textContent = state.fileName;
+            metaFilename.title = state.fileName;
+            metaSize.textContent = `${formatKB(state.rawBytes)} KB`;
+
+            previewFrame.srcdoc = htmlContent;
+
+            uploadScreen.classList.add('hidden');
+            previewScreen.classList.remove('hidden');
+        }
+
+        function closePreview() {
+            previewScreen.classList.add('hidden');
+            uploadScreen.classList.remove('hidden');
+            previewFrame.srcdoc = '';
+            updateStorageBar();
+        }
+
+        function setViewportMode(mode) {
+            if (mode === 'mobile') {
+                previewStage.classList.add('mobile-mode');
+                vpMobile.classList.add('active');
+                vpDesktop.classList.remove('active');
+            } else {
+                previewStage.classList.remove('mobile-mode');
+                vpDesktop.classList.add('active');
+                vpMobile.classList.remove('active');
+            }
+        }
+
+        /* ==========================================================================
+           PUBLIKAVIMO SRAUTAS (IMITUOTAS IŠSAUGOJIMAS + MAILTO)
+           ========================================================================== */
+        async function handlePublish() {
+            if (!state.html) return;
+
+            publishBtn.disabled = true;
+            publishSpinner.classList.remove('hidden');
+            publishLabel.textContent = 'Išsaugoma laikina versija...';
+
+            // 650 ms krovimo imitacija + realus deflate-raw skaičiavimas lygiagrečiai
+            const [compressedBytes] = await Promise.all([
+                measureDeflateRawBytes(state.html),
+                new Promise((resolve) => setTimeout(resolve, 650))
+            ]);
+
+            const id = generateId();
+            const now = new Date();
+            const expires = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+            const createdAt = now.toISOString();
+            const expiresAt = expires.toISOString();
+
+            const record = {
+                id,
+                fileName: state.fileName,
+                html: state.html,
+                rawBytes: state.rawBytes,
+                compressedBytes,
+                createdAt,
+                expiresAt
+            };
+
+            const { savedFull } = saveRecordSimulated(record);
+            updateStorageBar();
+
+            // Suformuojame trumpą, saugią mailto: nuorodą
+            const subject = `Publikavimo užklausa: ${id}`;
+            const body = [
+                'Sveiki,',
+                '',
+                'norėdami publikuoti įkeltą puslapį, tiesiog išsiųskite šį laišką nekeisdami puslapio kodo žemiau. Gavę jūsų laišką patvirtinsime el. pašto adresą ir aktyvuosime publikavimą.',
+                '',
+                `Puslapio ID: ${id}`,
+                `Failas: ${state.fileName} (${formatKB(state.rawBytes)} KB)`,
+                `Laikina versija galioja iki: ${formatDateTimeLT(expiresAt)}`,
+                '',
+                '(Pasirinktinai) Pageidaujamas domenas ar pastabos:'
+            ].join('\n');
+
+            const mailtoUrl = `mailto:${PUBLISH_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+            state.lastPublish = {
+                id,
+                body,
+                mailtoUrl
+            };
+
+            // Atnaujiname patvirtinimo modalinį langą
+            modalIdCode.textContent = id;
+            openMailtoBtn.href = mailtoUrl;
+            quotaWarning.classList.toggle('hidden', savedFull);
+
+            const diagJson = {
+                id,
+                fileName: state.fileName,
+                rawBytes: state.rawBytes,
+                compressedBytes: compressedBytes !== null ? compressedBytes : 'nepalaikoma naršyklėje',
+                mailtoLength: mailtoUrl.length,
+                expiresAt
+            };
+            techJsonOutput.textContent = JSON.stringify(diagJson, null, 2);
+
+            // Atstatome mygtuko būseną
+            publishBtn.disabled = false;
+            publishSpinner.classList.add('hidden');
+            publishLabel.textContent = 'Publikuoti';
+
+            // Automatiškai inicijuojame mailto: per nematomą <a> nuorodą
+            const tempLink = document.createElement('a');
+            tempLink.href = mailtoUrl;
+            tempLink.style.display = 'none';
+            document.body.appendChild(tempLink);
+            tempLink.click();
+            document.body.removeChild(tempLink);
+
+            // Atidarome patvirtinimo modalinį langą
+            publishModal.classList.remove('hidden');
+        }
+
+        function closePublishModal() {
+            publishModal.classList.add('hidden');
+        }
+
+        function openStorageModal() {
+            renderStorageModalList();
+            storageModal.classList.remove('hidden');
+        }
+
+        function closeStorageModal() {
+            storageModal.classList.add('hidden');
+        }
+
+        /* ==========================================================================
+           PAVYZDINIS MINI KONSULTANTO PUSLAPIS
+           ========================================================================== */
+        const SAMPLE_HTML = `<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vaitkus | Teisės konsultacijos</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0F172A; background: #F8F7F4; line-height: 1.6; }
+    header { background: #0F172A; color: #FFFFFF; padding: 56px 24px; text-align: center; }
+    header span { color: #D4B475; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 600; }
+    header h1 { font-family: Georgia, serif; font-size: 36px; margin: 12px auto 16px; max-width: 640px; line-height: 1.2; }
+    header p { color: #CBD5E1; max-width: 560px; margin: 0 auto 28px; font-size: 16px; }
+    .cta { display: inline-block; background: #B8924A; color: #FFFFFF; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; }
+    main { max-width: 820px; margin: 40px auto; padding: 0 20px 60px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .card { background: #FFFFFF; border: 1px solid #E5E0D5; border-radius: 12px; padding: 22px; }
+    .card h3 { margin: 0 0 8px; font-family: Georgia, serif; font-size: 19px; }
+    .card p { margin: 0; font-size: 14px; color: #475569; }
+    footer { text-align: center; font-size: 12px; color: #64748B; padding: 24px; border-top: 1px solid #E5E0D5; }
+  </style>
+</head>
+<body>
+  <header>
+    <span>Nepriklausoma teisinė praktika</span>
+    <h1>Aiškūs teisiniai sprendimai Jūsų verslui ir asmeniniams interesams</h1>
+    <p>Sutarčių rengimas, verslo teisė, darbo santykiai ir ikiteisminis ginčų sprendimas. Konsultacijos gyvai ir nuotoliniu būdu.</p>
+    <a href="#kontaktai" class="cta">Užsakyti konsultaciją</a>
+  </header>
+  <main>
+    <div class="grid">
+      <div class="card">
+        <h3>Sutarčių teisė</h3>
+        <p>Individualių sutarčių rengimas, partnerių sutarčių patikra ir rizikų valdymas.</p>
+      </div>
+      <div class="card">
+        <h3>Verslo teisė</h3>
+        <p>Įmonių steigimas, akcininkų susitarimai ir nuolatinė teisinė priežiūra.</p>
+      </div>
+      <div class="card">
+        <h3>Darbo teisė</h3>
+        <p>Darbo sutartys, vidaus taisyklės, konfidencialumo ir nekonkuravimo susitarimai.</p>
+      </div>
+    </div>
+  </main>
+  <footer id="kontaktai">
+    © 2026 Vaitkus | Teisės konsultacijos · konsultacijos@vaitkuslegal.lt
+  </footer>
+</body>
+</html>`;
+
+        /* ==========================================================================
+           ĮVYKIŲ KLAUSYTOJAI
+           ========================================================================== */
+        // Skirtukų perjungimas
+        tabFile.addEventListener('click', () => {
+            tabFile.classList.add('active');
+            tabFile.setAttribute('aria-selected', 'true');
+            tabPaste.classList.remove('active');
+            tabPaste.setAttribute('aria-selected', 'false');
+            panelFile.classList.remove('hidden');
+            panelPaste.classList.add('hidden');
+            clearUploadError();
+        });
+
+        tabPaste.addEventListener('click', () => {
+            tabPaste.classList.add('active');
+            tabPaste.setAttribute('aria-selected', 'true');
+            tabFile.classList.remove('active');
+            tabFile.setAttribute('aria-selected', 'false');
+            panelPaste.classList.remove('hidden');
+            panelFile.classList.add('hidden');
+            clearUploadError();
+            htmlTextarea.focus();
+        });
+
+        // Failo pasirinkimas ir Drag & Drop
+        function processFile(file) {
+            if (!file) return;
+            const lower = file.name.toLowerCase();
+            if (!lower.endsWith('.html') && !lower.endsWith('.htm') && file.type !== 'text/html') {
+                showUploadError('Prašome pasirinkti .html arba .htm failą.');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                const content = String(reader.result || '');
+                if (!content.trim()) {
+                    showUploadError('Pasirinktas failas yra tuščias.');
+                    return;
+                }
+                openPreview(content, file.name);
+            };
+            reader.onerror = () => {
+                showUploadError('Nepavyko nuskaityti failo. Bandykite dar kartą.');
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        pickFileBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput.click();
+        });
+
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInput.click();
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            processFile(file);
+            fileInput.value = '';
+        });
+
+        ['dragenter', 'dragover'].forEach((evt) => {
+            dropzone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.add('drag-over');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach((evt) => {
+            dropzone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.remove('drag-over');
+            });
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            const file = e.dataTransfer && e.dataTransfer.files[0];
+            processFile(file);
+        });
+
+        // Įklijuoto kodo peržiūra
+        previewPasteBtn.addEventListener('click', () => {
+            const code = htmlTextarea.value.trim();
+            if (!code) {
+                showUploadError('Įklijuokite HTML kodą prieš spausdami peržiūrą.');
+                return;
+            }
+            openPreview(code, 'iklijuotas-puslapis.html');
+        });
+
+        // Pavyzdinio puslapio įkėlimas
+        loadSampleBtn.addEventListener('click', () => {
+            openPreview(SAMPLE_HTML, 'vaitkus-konsultacijos.html');
+        });
+
+        // Peržiūros valdymas
+        backBtn.addEventListener('click', closePreview);
+        vpDesktop.addEventListener('click', () => setViewportMode('desktop'));
+        vpMobile.addEventListener('click', () => setViewportMode('mobile'));
+        publishBtn.addEventListener('click', handlePublish);
+
+        // Patvirtinimo modalinio lango veiksmai
+        closePublishModalBtn.addEventListener('click', closePublishModal);
+        publishModal.addEventListener('click', (e) => {
+            if (e.target === publishModal) closePublishModal();
+        });
+
+        copyIdBtn.addEventListener('click', () => {
+            if (state.lastPublish) {
+                copyText(state.lastPublish.id, copyIdBtn, 'Kopijuoti ID');
+            }
+        });
+
+        copyEmailBtn.addEventListener('click', () => {
+            copyText(PUBLISH_EMAIL, copyEmailBtn, `Kopijuoti el. paštą (${PUBLISH_EMAIL})`);
+        });
+
+        copyBodyBtn.addEventListener('click', () => {
+            if (state.lastPublish) {
+                copyText(state.lastPublish.body, copyBodyBtn, 'Kopijuoti laiško tekstą');
+            }
+        });
+
+        // Saugyklos modalinio lango veiksmai
+        storageBar.addEventListener('click', openStorageModal);
+        closeStorageModalBtn.addEventListener('click', closeStorageModal);
+        storageModal.addEventListener('click', (e) => {
+            if (e.target === storageModal) closeStorageModal();
+        });
+
+        // Uždarymas su Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closePublishModal();
+                closeStorageModal();
+            }
+        });
+
+        // Pradinė saugyklos būsena
+        updateStorageBar();
+    </script>
+</body>
+</html>
